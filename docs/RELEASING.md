@@ -27,8 +27,8 @@ Release certificate SHA-256 / 正式签名证书指纹
 A4:D7:08:E1:50:FB:68:E0:D4:2C:0B:B2:98:52:C5:8D:34:CA:89:09:42:3B:12:14:CA:50:83:05:2F:61:70:B8
 ```
 
-## Optional GitHub Actions / 可选自动构建
+## GitHub Actions
 
-The [workflow template](ci/android.yml) is inactive until installed at `.github/workflows/android.yml`. Once installed, it verifies Android and the bridge on main and pull requests. Its tag job requires four Actions secrets before a tag push. Use `DOTVOICE_KEYSTORE_BASE64` for the base64 keystore plus the alias and two password variables above. The job creates a **draft**. Choose either local signing or the tag workflow for a given release.
+The [workflow](../.github/workflows/android.yml) runs tests and builds a debug APK on main and pull requests. To draft a signed release, run it manually on main with `signed_release` enabled. Configure the four repository Actions secrets first. The workflow refuses to draft a release unless the APK signer certificate matches the fingerprint above.
 
-工作流模板未启用。放到 `.github/workflows/android.yml` 后，推送 main 或提交 PR 会运行 Android 与桥接测试。仅在选择云端签名时配置四项 Actions secrets，分别为密钥库的 Base64 内容、别名、库口令与密钥口令。推送版本标签前完成配置。标签任务只创建草稿，同一版本不要重复使用两条发布路径。
+正式包只允许从 main 手动运行，并开启 `signed_release`。事先在仓库 Actions secrets 配置原签名密钥库、别名和两个口令。证书不匹配时不会创建 Release 草稿。
