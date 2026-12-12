@@ -91,7 +91,8 @@ jobs:
           : "${DOTVOICE_KEY_PASSWORD:?Set DOTVOICE_KEY_PASSWORD in repository Actions secrets}"
           declared_version=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           [[ "$declared_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          echo "RELEASE_TAG=v$declared_version" >> "$GITHUB_ENV"
+          RELEASE_TAG="v$declared_version"
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
           umask 077
           export DOTVOICE_KEYSTORE="$RUNNER_TEMP/dotvoice-release.keystore"
           trap 'rm -f "$DOTVOICE_KEYSTORE"' EXIT
