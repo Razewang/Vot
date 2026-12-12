@@ -1,0 +1,4 @@
+<resources>
+    <!-- A shared single-color wordmark for the small, icon-only status surface. -->
+    <string name="island_dot_lettering" translatable="false">M0.6,4.5H3.7C6.4,4.5 7.8,6.2 7.8,9S6.4,13.5 3.7,13.5H0.6Z M2.9,6.6V11.4H3.7C5,11.4 5.5,10.6 5.5,9S5,6.6 3.7,6.6Z M12.5,4.3C17.8,4.3 17.8,13.7 12.5,13.7S7.2,4.3 12.5,4.3Z M12.5,6.45C10.3,6.45 10.3,11.55 12.5,11.55S14.7,6.45 12.5,6.45Z M16.9,4.5H23.6V6.65H21.4V13.5H19.1V6.65H16.9Z</string>
+</resources>

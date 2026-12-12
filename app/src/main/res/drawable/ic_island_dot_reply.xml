@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="@string/island_dot_lettering" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M5.6,17.7v0.6 M8.8,16.6v2.8 M12,15.6v4.8 M15.2,16.6v2.8 M18.4,17.7v0.6" />
+</vector>

@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1701" android:viewportHeight="1701">
+    <!-- The 72 dp masked surface uses the same mark proportions as the legacy tile. -->
+    <group android:translateX="226.5" android:translateY="218.5">
+        <path android:fillColor="#161616" android:fillType="evenOdd" android:pathData="@string/dot_mark_path" />
+    </group>
+</vector>

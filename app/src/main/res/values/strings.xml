@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dot Voice</string>
+    <string name="dial_service">Dot Voice 自动拨号</string>
+    <string name="dial_description">在你发起通话时点击 ChatGPT 的 Dot 通话按钮。点按音频或开启默认扬声器时可操作官方音频输出按钮。开启自动返回时还会临时检查前台应用包名。不保存或上传界面内容。</string>
+    <string name="call_listener">Dot Voice 通话控制</string>
+    <string name="assistant_ready">准备通话</string>
+    <string name="assistant_setup_hint">完成连接设置后即可通话</string>
+    <string name="assistant_muted">麦克风已静音</string>
+    <string name="assistant_mute">静音</string>
+    <string name="assistant_unmute">恢复麦克风</string>
+    <string name="assistant_hang_up">挂断</string>
+    <string name="assistant_start">开始通话</string>
+    <string name="assistant_retry">重试</string>
+    <string name="assistant_open_settings">设置连接</string>
+    <string name="app_open">打开应用</string>
+</resources>

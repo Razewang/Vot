@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1134"
+    android:viewportHeight="1134">
+    <path android:fillColor="@color/dot_tile" android:pathData="M271,6 H863 C1014,6 1134,125 1134,277 V857 C1134,1007 1014,1127 863,1127 H271 C121,1127 0,1007 0,857 V277 C0,125 121,6 271,6 Z" />
+    <group android:translateX="-57" android:translateY="-65">
+        <path android:fillColor="#161616" android:fillType="evenOdd" android:pathData="@string/dot_mark_path" />
+    </group>
+</vector>
