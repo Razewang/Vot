@@ -100,4 +100,6 @@ On Windows use `gradlew.bat`. The debug build is in `app/build/outputs/apk/debug
 
 ## Credits and license
 
+This project acknowledges the [LINUX DO community](https://linux.do/) as a place for discussion and feedback.
+
 Based on the [LiveKit Android starter](https://github.com/livekit-examples/agent-starter-android) and compatible with [Dotdot](https://github.com/buddyh/dotdot). The Android Canvas orb takes visual inspiration from [VoiceOrbs](https://voiceorbs.vercel.app/orbs/siri-sheet) and adapts parts of [SiriORB](app/src/main/assets/licenses/siri-orb.txt) and [AndroidLiquidGlass](app/src/main/assets/licenses/android-liquid-glass.txt). See the [MIT license](LICENSE) and the upstream notices. This project is independent of OpenAI.
