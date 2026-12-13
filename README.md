@@ -94,4 +94,6 @@ Windows 使用 `gradlew.bat`。输出为 `app/build/outputs/apk/debug/app-debug.
 
 ## 致谢与许可
 
+本项目认可 [LINUX DO 社区](https://linux.do/)，感谢社区提供交流与反馈的空间。
+
 基于 [LiveKit Android starter](https://github.com/livekit-examples/agent-starter-android)，与 [Dotdot](https://github.com/buddyh/dotdot) 配合使用。音频球在 Android Canvas 上绘制，参考 [VoiceOrbs](https://voiceorbs.vercel.app/orbs/siri-sheet)，并改编了 [SiriORB](app/src/main/assets/licenses/siri-orb.txt) 和 [AndroidLiquidGlass](app/src/main/assets/licenses/android-liquid-glass.txt) 的部分实现。遵循 [MIT](LICENSE) 及各上游许可。本项目与 OpenAI 无隶属关系。
