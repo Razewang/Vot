@@ -41,7 +41,7 @@ internal object OfficialCall {
         scope.launch {
             delay(2_200)
             if (count == launchCount && app.unlocked() && !current.value.active) {
-                Toast.makeText(app, "未能启动，请允许 Dot Voice 后台弹出界面。", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, appText(R.string.background_failed), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -67,7 +67,7 @@ internal object OfficialCall {
         try {
             CallReturn.launch(context, target, returning = this.origin != null)
         } catch (_: RuntimeException) {
-            fail(app, "无法打开 Dot，请检查是否已安装并更新官方 ChatGPT。")
+            fail(app, appText(R.string.dot_failed))
             return
         }
         val start = SystemClock.elapsedRealtime()
@@ -84,7 +84,7 @@ internal object OfficialCall {
                 val service = DotDialService.instance
                 if (service == null) {
                     if (elapsed < 2_000) continue
-                    fail(app, "请点右上角电话。开启「Dot Voice 自动拨号」后可自动拨打。")
+                    fail(app, appText(R.string.manual_call))
                     return@launch
                 }
                 if (requestOrb) {
@@ -105,7 +105,7 @@ internal object OfficialCall {
                         delay(if (DotCallListener.connected.value) 8_000 else 800)
                     }
                     DialStep.TIMEOUT -> {
-                        fail(app, "未找到 Dot 通话按钮，请在 ChatGPT 中检查登录和 Dot 页面。")
+                        fail(app, appText(R.string.button_missing))
                         return@launch
                     }
                     DialStep.CANCEL -> Unit
@@ -191,6 +191,6 @@ internal object OfficialCall {
         } catch (_: PendingIntent.CanceledException) {
             removeControls()
         }
-        Toast.makeText(context, "请在 ChatGPT 通话界面操作。", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, appText(R.string.use_chatgpt), Toast.LENGTH_SHORT).show()
     }
 }

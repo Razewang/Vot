@@ -178,7 +178,7 @@ private fun VoiceHeader(openSettings: () -> Unit) {
         }
         Text("Dot Voice", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         Surface(shape = CircleShape, color = colors.surfaceContainer, contentColor = colors.onSurface) {
-            IconButton(onClick = openSettings) { Icon(Icons.Outlined.Settings, "设置") }
+            IconButton(onClick = openSettings) { Icon(Icons.Outlined.Settings, appText(R.string.settings)) }
         }
     }
 }
@@ -204,20 +204,20 @@ private fun ColumnScope.VoiceContent(
             ) {
                 Text(
                     when {
-                        settings.official && call.phase == CallPhase.IDLE -> if (ready) "随时呼叫 Dot" else "设置自动拨号"
-                        settings.official && call.inConversation && !call.muted -> "Dot 通话中"
-                        call.phase == CallPhase.IDLE && !ready -> "连接到 Dot"
+                        settings.official && call.phase == CallPhase.IDLE -> if (ready) appText(R.string.ready_dot) else appText(R.string.setup_dial)
+                        settings.official && call.inConversation && !call.muted -> appText(R.string.on_call)
+                        call.phase == CallPhase.IDLE && !ready -> appText(R.string.connect_dot)
                         else -> call.statusTitle
                     },
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
-                val message = if (call.phase == CallPhase.SPEAKING && call.muted) "麦克风已静音"
-                    else settings.error ?: call.message ?: when {
+                val message = if (call.phase == CallPhase.SPEAKING && call.muted) appText(R.string.assistant_muted)
+                    else settings.error?.let { appText(it) } ?: call.message ?: when {
                         !settings.official || call.active -> null
-                        !ready -> "开启无障碍服务，让 Dot Voice 帮你点按通话按钮。"
-                        else -> "通过官方 ChatGPT 通话 · 无需预先打开"
+                        !ready -> appText(R.string.enable_accessibility)
+                        else -> appText(R.string.official_hint)
                     }
                 if (message != null) {
                     Text(
@@ -244,7 +244,7 @@ private fun CallControls(
 ) {
     val colors = MaterialTheme.colorScheme
     if (call.active && !settings.official && call.playback == PlaybackMode.MEDIA) {
-        Text("媒体音量 · ${call.inputName ?: "系统麦克风"}", modifier = Modifier.fillMaxWidth(),
+        Text(appText(R.string.media_input, call.inputName ?: appText(R.string.system_mic)), modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant)
     }
@@ -253,14 +253,14 @@ private fun CallControls(
             var menuOpen by remember { mutableStateOf(false) }
             Box {
                 TextButton(onClick = { menuOpen = true }, enabled = call.phase != CallPhase.STOPPING) {
-                    Text(call.inputName ?: "选择麦克风", modifier = Modifier.weight(1f, fill = false),
+                    Text(call.inputName ?: appText(R.string.choose_mic), modifier = Modifier.weight(1f, fill = false),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Outlined.ExpandMore, "切换麦克风", Modifier.size(18.dp))
+                    Icon(Icons.Outlined.ExpandMore, appText(R.string.switch_mic), Modifier.size(18.dp))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     MicrophonePreference.entries.forEach { option ->
                         DropdownMenuItem(text = { Text(option.title) }, trailingIcon = {
-                            if (option == settings.microphone) Icon(Icons.Outlined.Check, "已选择")
+                            if (option == settings.microphone) Icon(Icons.Outlined.Check, appText(R.string.selected))
                         }, onClick = {
                             menuOpen = false
                             selectMicrophone(option)
@@ -270,7 +270,7 @@ private fun CallControls(
             }
         }
         if (!settings.showSettings) settings.microphoneError?.let {
-            Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall)
+            Text(appText(it), color = colors.error, style = MaterialTheme.typography.bodySmall)
         }
     }
     Row(
@@ -282,7 +282,7 @@ private fun CallControls(
             Surface(shape = CircleShape, color = colors.surfaceContainer) {
                 IconButton(onClick = toggleMute, modifier = Modifier.size(58.dp), enabled = call.inConversation) {
                     Icon(if (call.muted) Icons.Outlined.MicOff else Icons.Outlined.Mic,
-                        if (call.muted) "恢复麦克风" else "静音")
+                        if (call.muted) appText(R.string.assistant_unmute) else appText(R.string.assistant_mute))
                 }
             }
         }
@@ -296,11 +296,11 @@ private fun CallControls(
             ) else ButtonDefaults.buttonColors(),
         ) {
             val action = when {
-                call.active -> "挂断"
-                !ready && settings.official -> "设置自动拨号"
-                !ready -> "设置连接"
-                call.phase == CallPhase.ERROR -> "重新通话"
-                else -> "开始通话"
+                call.active -> appText(R.string.assistant_hang_up)
+                !ready && settings.official -> appText(R.string.setup_dial)
+                !ready -> appText(R.string.assistant_open_settings)
+                call.phase == CallPhase.ERROR -> appText(R.string.call_again)
+                else -> appText(R.string.assistant_start)
             }
             Icon(when {
                 call.active -> Icons.Outlined.PhoneDisabled
@@ -338,8 +338,8 @@ private fun SettingsHeader(back: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "返回通话") }
-        Text("设置", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, appText(R.string.back_call)) }
+        Text(appText(R.string.settings), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -356,25 +356,27 @@ private fun ColumnScope.SettingsContent(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        SettingsSection("通话方式") {
+        SettingsSection(appText(R.string.call_method)) {
             if (!active) {
-                IslandOptions("使用", listOf(true, false), settings.official,
-                    { if (it) "官方 ChatGPT" else "自建服务" }, settings::chooseOfficial)
+                IslandOptions(appText(R.string.use), listOf(true, false), settings.official,
+                    { if (it) appText(R.string.official_chatgpt) else appText(R.string.self_hosted) }, settings::chooseOfficial)
             }
             if (settings.official) OfficialSettings(settings) else ConnectionSettings(settings)
         }
-        if (!settings.official) SettingsSection("音频输出") {
-            IslandOptions("默认播放", PlaybackMode.entries, settings.playback, { it.title }, settings::choosePlayback)
+        if (!settings.official) SettingsSection(appText(R.string.audio_output)) {
+            IslandOptions(appText(R.string.playback), PlaybackMode.entries, settings.playback, { it.title }, settings::choosePlayback)
             val description = when (settings.playback) {
-                PlaybackMode.CALL -> "使用通话音量，可选择手机或蓝牙耳机麦克风。"
-                PlaybackMode.MEDIA -> "跟随系统媒体音量和输出设备。麦克风由系统选择，可能使用手机收音。需要耳机麦克风时请选择通话音。"
+                PlaybackMode.CALL -> appText(R.string.call_hint)
+                PlaybackMode.MEDIA -> appText(R.string.media_hint)
             }
-            Text(if (active) "下次通话生效。$description" else description,
+            Text(if (active) appText(R.string.next_call, description) else description,
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SettingsSection("应用") {
-            SettingsLink("默认数字助理", Icons.Outlined.ChevronRight, assistantSettings)
+        SettingsSection(appText(R.string.app_settings)) {
+            LanguageSetting()
+            SettingsDivider()
+            SettingsLink(appText(R.string.default_assistant), Icons.Outlined.ChevronRight, assistantSettings)
             SettingsDivider()
             AssistantIslandOption(settings, islandSettings)
             SettingsDivider()
@@ -383,30 +385,30 @@ private fun ColumnScope.SettingsContent(
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("深色模式", Modifier.weight(1f))
+                Text(appText(R.string.dark_mode), Modifier.weight(1f))
                 Switch(checked = settings.darkMode, onCheckedChange = null)
             }
         }
-        if (!settings.official && settings.playback == PlaybackMode.CALL) SettingsSection("麦克风") {
+        if (!settings.official && settings.playback == PlaybackMode.CALL) SettingsSection(appText(R.string.microphone)) {
             MicrophoneOption(MicrophonePreference.PHONE, settings.microphone, Icons.Outlined.Mic, selectMicrophone)
             SettingsDivider()
             MicrophoneOption(MicrophonePreference.BLUETOOTH, settings.microphone, Icons.Outlined.BluetoothAudio, selectMicrophone)
             Text(
-                settings.microphoneError ?: "耳机支持通话时优先使用耳机麦克风，断开后切回手机。",
+                settings.microphoneError?.let { appText(it) } ?: appText(R.string.headset_hint),
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
                 color = if (settings.microphoneError != null) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        SettingsSection("关于") {
-            SettingsLink("GitHub 仓库", Icons.Outlined.ChevronRight, openRepository)
+        SettingsSection(appText(R.string.about)) {
+            SettingsLink(appText(R.string.repository), Icons.Outlined.ChevronRight, openRepository)
             SettingsDivider()
-            AboutRow("版本", BuildConfig.VERSION_NAME)
+            AboutRow(appText(R.string.version), BuildConfig.VERSION_NAME)
             SettingsDivider()
-            AboutRow("作者", "Razewang")
+            AboutRow(appText(R.string.author), "Razewang")
             SettingsDivider()
-            AboutRow("许可证", "Apache 2.0")
+            AboutRow(appText(R.string.license), "Apache 2.0")
         }
     }
 }
@@ -418,42 +420,42 @@ private fun OfficialSettings(settings: CallSettings) {
     val listener by DotCallListener.connected.collectAsState()
     fun open(action: String, data: String? = null) {
         runCatching { context.startActivity(Intent(action, data?.toUri())) }.onFailure {
-            Toast.makeText(context, "请在系统设置中搜索对应权限。", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, appText(R.string.search_permission), Toast.LENGTH_LONG).show()
         }
     }
-    Text("先登录 ChatGPT 并确认可拨打 Dot。首次从首页开始通话，若系统询问是否允许打开 ChatGPT，选择「始终允许」。",
+    Text(appText(R.string.official_setup),
         Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
     SettingsDivider()
-    SettingsLink("自动拨号 · " + if (dial) "已开启" else "去开启", Icons.Outlined.ChevronRight) {
+    SettingsLink(appText(R.string.auto_dial) + " · " + if (dial) appText(R.string.enabled) else appText(R.string.enable), Icons.Outlined.ChevronRight) {
         open(Settings.ACTION_ACCESSIBILITY_SETTINGS)
     }
-    Text("在无障碍设置中开启「Dot Voice 自动拨号」。仅在拨号或点按音频时查找 ChatGPT 对应的按钮。",
+    Text(appText(R.string.dial_hint),
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     SettingsDivider()
-    SettingsLink("通话控制 · " + if (listener) "已开启" else "可选", Icons.Outlined.ChevronRight) {
+    SettingsLink(appText(R.string.call_controls) + " · " + if (listener) appText(R.string.enabled) else appText(R.string.optional), Icons.Outlined.ChevronRight) {
         open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     }
-    Text("通知使用权可读取所有通知。这里只处理 ChatGPT 的 Dot 通话通知，用于光带球和灵动岛的静音、挂断。",
+    Text(appText(R.string.controls_hint),
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     SettingsDivider()
     if (Build.VERSION.SDK_INT >= 31) {
-        ReturnOption("默认扬声器", settings.speakerFirst,
-            if (!listener) "需要开启「通话控制」。未连接耳机时，拨号后自动切换到扬声器。"
-            else "仅在使用手机听筒时自动外放，耳机优先。仍使用通话音量，通话中可用音量键调整。",
+        ReturnOption(appText(R.string.speaker_default), settings.speakerFirst,
+            if (!listener) appText(R.string.speaker_requires)
+            else appText(R.string.speaker_hint),
             settings::chooseSpeakerFirst)
         SettingsDivider()
     }
-    ReturnOption("拨号后自动返回", settings.autoReturn,
-        if (!listener) "需要开启上方「通话控制」以确认通话已开始。"
-        else "从桌面唤起就回桌面，从应用唤起则返回原应用。已授权 Shizuku 时优先恢复原任务。仅临时使用前台包名和任务编号。",
+    ReturnOption(appText(R.string.auto_return), settings.autoReturn,
+        if (!listener) appText(R.string.return_requires)
+        else appText(R.string.return_hint),
         settings::chooseAutoReturn)
     SettingsDivider()
     if (settings.autoReturn && context.packageManager.hasSystemFeature(
             android.content.pm.PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)) {
-        ReturnOption("尝试小窗启动", settings.smallLaunch,
-            "请求以较小窗口启动。系统可能只显示缩放过渡，或仍然全屏打开。", settings::chooseSmallLaunch)
+        ReturnOption(appText(R.string.small_window), settings.smallLaunch,
+            appText(R.string.window_hint), settings::chooseSmallLaunch)
         SettingsDivider()
     }
     val enabled by ShizukuAudio.enabled.collectAsState()
@@ -466,20 +468,20 @@ private fun OfficialSettings(settings: CallSettings) {
         Row(Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch,
             onValueChange = { ShizukuAudio.setEnabled(context, it) }),
             verticalAlignment = Alignment.CenterVertically) {
-            Text("Shizuku 音量律动", Modifier.weight(1f))
+            Text(appText(R.string.shizuku_levels), Modifier.weight(1f))
             Switch(checked = enabled, onCheckedChange = null)
         }
         Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text("可选，需授权系统 Shell。麦克风音量控制球体大小，Dot 的声音带动两条光带。安静时球体轻微呼吸。仅读取电平，不录音。",
+        Text(appText(R.string.shizuku_hint),
             Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
         SettingsDivider()
-        SettingsLink("后台弹出界面", Icons.Outlined.ChevronRight) {
+        SettingsLink(appText(R.string.background_windows), Icons.Outlined.ChevronRight) {
             open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}")
         }
-        Text("长按电源键前，请在「权限管理 → 其他权限」允许后台弹出界面。无需开启锁屏显示。",
+        Text(appText(R.string.background_hint),
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -509,15 +511,15 @@ private fun AssistantIslandOption(settings: CallSettings, openSettings: (IslandA
     val enabled = if (settings.official) settings.officialIsland else settings.assistantIsland
     val custom = settings.official || settings.islandStyle == IslandStyle.CUSTOM
     val hint = when {
-        settings.official && !enabled -> "长按唤起底部光带球，开启后改用顶部灵动岛。"
-        settings.official -> "点按展开通话卡片，关闭后长按唤起光带球。"
-        !enabled -> "长按唤醒后，在屏幕顶部显示通话状态。"
-        custom -> "点按灵动岛即可展开或收起通话卡片。"
-        access == IslandAccess.UNSUPPORTED -> "此设备不支持系统实时通知，请选择自绘。"
-        access == IslandAccess.NOTIFICATIONS_OFF -> "请允许 Dot Voice 发送通知。当前使用语音球。"
-        access == IslandAccess.CHANNEL_BLOCKED -> "请开启「语音通话」通知并允许显示状态栏图标。当前使用语音球。"
-        access == IslandAccess.PROMOTION_OFF -> "请允许实时通知。系统未允许时使用语音球。"
-        else -> "唤醒后，顶部卡片会自动收起。点按通知正文或再次长按可重新展开。"
+        settings.official && !enabled -> appText(R.string.official_orb)
+        settings.official -> appText(R.string.official_island)
+        !enabled -> appText(R.string.island_disabled)
+        custom -> appText(R.string.island_tap)
+        access == IslandAccess.UNSUPPORTED -> appText(R.string.island_unsupported)
+        access == IslandAccess.NOTIFICATIONS_OFF -> appText(R.string.notifications_off)
+        access == IslandAccess.CHANNEL_BLOCKED -> appText(R.string.channel_off)
+        access == IslandAccess.PROMOTION_OFF -> appText(R.string.promotion_off)
+        else -> appText(R.string.island_hint)
     }
     Row(
         Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch,
@@ -526,21 +528,21 @@ private fun AssistantIslandOption(settings: CallSettings, openSettings: (IslandA
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("灵动岛")
+            Text(appText(R.string.island))
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = enabled, onCheckedChange = null)
     }
     if (!enabled) return
     if (!settings.official && (access != IslandAccess.UNSUPPORTED || !custom)) {
-        IslandOptions("显示方式", IslandStyle.entries, settings.islandStyle, { it.title }, settings::selectIslandStyle)
+        IslandOptions(appText(R.string.island_style), IslandStyle.entries, settings.islandStyle, { it.title }, settings::selectIslandStyle)
     }
     if (custom) {
-        IslandOptions("收起大小", IslandSize.entries, settings.islandSize, { it.title }, settings::selectIslandSize)
+        IslandOptions(appText(R.string.island_size), IslandSize.entries, settings.islandSize, { it.title }, settings::selectIslandSize)
         val summary = when (settings.islandSize) {
-            IslandSize.AUTO -> "聆听几秒后缩成小岛，连接、回复和静音时显示大岛。小米热点占用中央时优先显示小岛。"
-            IslandSize.LARGE -> "大岛同时显示状态图标和文字。"
-            IslandSize.SMALL -> "小岛仅显示状态图标。"
+            IslandSize.AUTO -> appText(R.string.auto_hint)
+            IslandSize.LARGE -> appText(R.string.large_hint)
+            IslandSize.SMALL -> appText(R.string.small_hint)
         }
         Text(summary, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -550,15 +552,15 @@ private fun AssistantIslandOption(settings: CallSettings, openSettings: (IslandA
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("移到状态栏下方")
-                Text("与其他系统图标重叠时开启", style = MaterialTheme.typography.bodySmall,
+                Text(appText(R.string.below_bar))
+                Text(appText(R.string.overlap_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = settings.belowStatusBar, onCheckedChange = null)
         }
     } else if (access != IslandAccess.AVAILABLE && access != IslandAccess.UNSUPPORTED) {
         TextButton(onClick = { openSettings(access) }, modifier = Modifier.padding(start = 4.dp)) {
-            Text(if (access == IslandAccess.PROMOTION_OFF) "打开实时通知设置" else "打开通知设置")
+            Text(if (access == IslandAccess.PROMOTION_OFF) appText(R.string.live_settings) else appText(R.string.notification_settings))
         }
     }
 }
@@ -670,7 +672,7 @@ private fun ConnectionSettings(settings: CallSettings) {
         OutlinedTextField(
             value = settings.endpoint,
             onValueChange = { settings.editConnection(ConnectionField.ADDRESS, it) },
-            label = { Text(if (settings.mode == ConnectionMode.ACCESS) "授权接口地址" else "语音服务地址") },
+            label = { Text(if (settings.mode == ConnectionMode.ACCESS) appText(R.string.auth_url) else appText(R.string.voice_url)) },
             modifier = Modifier.fillMaxWidth().focusRequester(addressFocus),
             isError = issue?.field == ConnectionField.ADDRESS,
             supportingText = issue?.takeIf { it.field == ConnectionField.ADDRESS }?.let { { Text(it.message) } },
@@ -696,10 +698,10 @@ private fun ConnectionSettings(settings: CallSettings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(settings.remember, onCheckedChange = null)
-                Text("在此设备保存凭据", style = MaterialTheme.typography.bodyMedium)
+                Text(appText(R.string.save_credentials), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        settings.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        settings.error?.let { Text(appText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Button(
             onClick = {
                 settings.config()?.let {
@@ -709,6 +711,42 @@ private fun ConnectionSettings(settings: CallSettings) {
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("保存连接") }
+        ) { Text(appText(R.string.save_connection)) }
+    }
+}
+
+@Composable
+private fun LanguageSetting() {
+    val activity = androidx.activity.compose.LocalActivity.current ?: return
+    var current by remember(activity) { mutableStateOf(AppLanguage.current(activity)) }
+    LifecycleResumeEffect(activity) {
+        current = AppLanguage.current(activity)
+        onPauseOrDispose { }
+    }
+    var expanded by remember { mutableStateOf(false) }
+    fun label(language: AppLanguage) = when (language) {
+        AppLanguage.SYSTEM -> appText(R.string.follow_system)
+        AppLanguage.CHINESE -> "简体中文"
+        AppLanguage.ENGLISH -> "English"
+    }
+    Box {
+        SettingsLink(appText(R.string.language) + " · " + label(current), Icons.Outlined.ExpandMore) {
+            expanded = true
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            AppLanguage.entries.forEach { language ->
+                DropdownMenuItem(
+                    text = { Text(label(language)) },
+                    trailingIcon = {
+                        if (language == current) Icon(Icons.Outlined.Check, appText(R.string.selected))
+                    },
+                    onClick = {
+                        expanded = false
+                        language.applyTo(activity)
+                        current = language
+                    },
+                )
+            }
+        }
     }
 }

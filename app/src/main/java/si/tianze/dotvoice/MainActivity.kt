@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
             requestNotification()
         } else {
             settings.pendingCall = null
-            settings.error = "需要麦克风权限。若系统未再弹出授权提示，请在应用信息中开启。"
+            settings.error = R.string.mic_permission
         }
     }
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -45,12 +45,13 @@ class MainActivity : ComponentActivity() {
         if (allowed) {
             selectMicrophone(MicrophonePreference.BLUETOOTH)
         } else {
-            settings.microphoneError = "允许「附近设备」权限后即可使用蓝牙耳机麦克风。"
+            settings.microphoneError = R.string.nearby_permission
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        (application as DotVoiceApplication).refreshLanguage()
         ShizukuAudio.init(this)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 26) {
@@ -183,7 +184,7 @@ class MainActivity : ComponentActivity() {
                 continue
             }
         }
-        settings.error = "请在系统设置中打开 Dot Voice 的通知权限。"
+        settings.error = R.string.notification_permission
     }
 
     private fun selectMicrophone(preference: MicrophonePreference) {
@@ -201,7 +202,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Razewang/Vot")))
         } catch (_: ActivityNotFoundException) {
-            settings.error = "此设备没有可打开 GitHub 的浏览器。"
+            settings.error = R.string.browser_missing
         }
     }
 

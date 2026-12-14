@@ -54,7 +54,7 @@ internal class IslandLaunchView(context: Context, private val official: Boolean 
             orientation = VERTICAL
             setPadding(dp(5), dp(7), dp(5), dp(7))
             addView(TextView(context).apply {
-                text = context.getString(R.string.app_name)
+                text = appText(R.string.app_name)
                 setTextColor(Color.WHITE)
                 textSize = 18f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -70,7 +70,7 @@ internal class IslandLaunchView(context: Context, private val official: Boolean 
         addView(labels, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(mic, LayoutParams(dp(48), dp(48)))
         hangUp.setImageResource(R.drawable.ic_island_hang_up)
-        hangUp.contentDescription = context.getString(R.string.assistant_hang_up)
+        hangUp.contentDescription = appText(R.string.assistant_hang_up)
         addView(hangUp, LayoutParams(dp(48), dp(48)).apply { marginStart = dp(10) })
     }
 
@@ -95,9 +95,9 @@ internal class IslandLaunchView(context: Context, private val official: Boolean 
     fun render(state: CallUiState) {
         orb.updateAppearance(dark = true, phase = state.phase, muted = state.muted)
         val label = when {
-            official && state.inConversation && !state.muted -> "Dot 通话中"
-            state.phase.isConnecting -> "正在连接…"
-            state.phase == CallPhase.SPEAKING -> "正在回复"
+            official && state.inConversation && !state.muted -> appText(R.string.on_call)
+            state.phase.isConnecting -> appText(R.string.connecting)
+            state.phase == CallPhase.SPEAKING -> appText(R.string.replying)
             else -> state.statusTitle
         }
         if (status.text != label) status.text = label
@@ -105,7 +105,7 @@ internal class IslandLaunchView(context: Context, private val official: Boolean 
         mic.isEnabled = state.inConversation
         mic.imageAlpha = if (mic.isEnabled) 255 else 110
         mic.setImageResource(if (state.muted) R.drawable.ic_island_muted else R.drawable.ic_island_mic)
-        mic.contentDescription = context.getString(if (state.muted) R.string.assistant_unmute else R.string.assistant_mute)
+        mic.contentDescription = appText(if (state.muted) R.string.assistant_unmute else R.string.assistant_mute)
         hangUp.isEnabled = state.active && state.phase != CallPhase.STOPPING
     }
 

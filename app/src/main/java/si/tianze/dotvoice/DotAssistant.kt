@@ -305,7 +305,7 @@ private class DotAssistantSession(context: Context, private val application: App
                         if (Build.VERSION.SDK_INT >= 26) startAssistantActivity(target) else startVoiceActivity(target)
                         OfficialCall.checkLaunch(application)
                     } catch (_: RuntimeException) {
-                        Toast.makeText(context, "无法启动助理，请检查默认数字助理设置。", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, appText(R.string.assistant_failed), Toast.LENGTH_SHORT).show()
                     }
                     hide()
                 }
@@ -498,16 +498,16 @@ private class DotAssistantSession(context: Context, private val application: App
         val text = when {
             state.active -> state.statusTitle
             state.phase == CallPhase.ERROR -> state.message ?: state.statusTitle
-            canStart() -> context.getString(R.string.assistant_ready)
-            config != null -> "打开应用以授权麦克风"
-            else -> context.getString(R.string.assistant_setup_hint)
+            canStart() -> appText(R.string.assistant_ready)
+            config != null -> appText(R.string.open_mic)
+            else -> appText(R.string.assistant_setup_hint)
         }
         if (status.text != text) status.text = text
         val hasMute = state.active
         mute.visibility = if (hasMute) View.VISIBLE else View.GONE
         mute.isEnabled = state.inConversation
         val muteText = if (state.muted) R.string.assistant_unmute else R.string.assistant_mute
-        if (mute.text != context.getString(muteText)) mute.setText(muteText)
+        if (mute.text != appText(muteText)) mute.text = appText(muteText)
         val actionText = when {
             state.active -> R.string.assistant_hang_up
             canStart() && state.phase == CallPhase.ERROR -> R.string.assistant_retry
@@ -515,7 +515,7 @@ private class DotAssistantSession(context: Context, private val application: App
             config != null -> R.string.app_open
             else -> R.string.assistant_open_settings
         }
-        if (primary.text != context.getString(actionText)) primary.setText(actionText)
+        if (primary.text != appText(actionText)) primary.text = appText(actionText)
         primary.isEnabled = state.phase != CallPhase.STOPPING
 
         val ink = if (dark) 0xFFF6F1FF.toInt() else 0xFF251F36.toInt()

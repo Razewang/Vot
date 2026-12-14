@@ -88,10 +88,10 @@ internal class LiveKitCall(
                         payload?.string("state")?.let { states.trySend(it to payload.string("code")) }
                     }
                     is RoomEvent.ParticipantDisconnected -> if (event.participant.identity == bridgeIdentity) {
-                        disconnected.trySend(CallFailure("语音桥已离开房间。请重新通话。"))
+                        disconnected.trySend(CallFailure(appText(R.string.bridge_left)))
                     }
                     is RoomEvent.Disconnected, is RoomEvent.Reconnecting -> {
-                        disconnected.trySend(CallFailure("网络连接中断。请重新通话。"))
+                        disconnected.trySend(CallFailure(appText(R.string.network_lost)))
                     }
                     else -> Unit
                 }
@@ -103,7 +103,7 @@ internal class LiveKitCall(
                 // SDK 2.28 returns null on a successful signaling handshake.
                 true
             } == true
-            if (!joined) throw CallFailure("连接 LiveKit 信令超时。请检查服务地址和网络。")
+            if (!joined) throw CallFailure(appText(R.string.signal_timeout))
             mark("signaling")
             if (target.remoteParticipants[bridgeIdentity] == null) {
                 update(CallPhase.WAITING_FOR_BRIDGE)
@@ -112,10 +112,10 @@ internal class LiveKitCall(
                         disconnected.onReceive { throw it }
                         detected.onReceive { }
                     }
-                } ?: throw CallFailure("语音桥未加入房间。请检查服务器。")
+                } ?: throw CallFailure(appText(R.string.bridge_missing))
             }
             val bridge = target.remoteParticipants[bridgeIdentity]
-                ?: throw CallFailure("语音桥已离开房间。请重新通话。")
+                ?: throw CallFailure(appText(R.string.bridge_left))
             bridge.trackPublications.values.filterIsInstance<RemoteTrackPublication>().forEach(::subscribeToReply)
 
             suspend fun nextState() = select {
@@ -128,7 +128,7 @@ internal class LiveKitCall(
                 val microphone = async(start = CoroutineStart.UNDISPATCHED) {
                     val existingSessions = routing.activeSessions()
                     if (withTimeoutOrNull(18_000) { target.localParticipant.setMicrophoneEnabled(true) } != true) {
-                        throw CallFailure("无法发布麦克风音轨。")
+                        throw CallFailure(appText(R.string.publish_failed))
                     }
                     bindMicrophoneMeter(target)
                     routing.observeInput(existingSessions = existingSessions)
@@ -140,7 +140,7 @@ internal class LiveKitCall(
                             disconnected.onReceive { throw it }
                             connected.onReceive { }
                         }
-                    } ?: throw CallFailure("LiveKit 已授权，但 WebRTC 媒体连接超时。请尝试更换网络。")
+                    } ?: throw CallFailure(appText(R.string.webrtc_timeout))
                 }
                 mark("media")
                 val ready = withTimeoutOrNull(8_000) {
@@ -150,7 +150,7 @@ internal class LiveKitCall(
                         state = withTimeoutOrNull(1500) { nextState().first }
                     }
                     state
-                } ?: throw CallFailure("语音桥未响应。请重新通话。")
+                } ?: throw CallFailure(appText(R.string.bridge_timeout))
                 if (ready in setOf("connecting", "listening", "speaking")) throw bridgeError("dotdot_busy")
                 microphone.await()
             }
@@ -202,13 +202,13 @@ internal class LiveKitCall(
     override suspend fun setMuted(muted: Boolean) {
         val target = room ?: return
         if (muted) {
-            if (!target.localParticipant.setMicrophoneEnabled(false)) throw CallFailure("无法静音。通话已结束。")
+            if (!target.localParticipant.setMicrophoneEnabled(false)) throw CallFailure(appText(R.string.mute_failed))
             routing.stopObservingInput()
             control(target, "mute", true)
         } else {
             control(target, "mute", false)
             val existingSessions = routing.activeSessions()
-            if (!target.localParticipant.setMicrophoneEnabled(true)) throw CallFailure("无法恢复麦克风。")
+            if (!target.localParticipant.setMicrophoneEnabled(true)) throw CallFailure(appText(R.string.unmute_failed))
             bindMicrophoneMeter(target)
             routing.observeInput(existingSessions = existingSessions)
         }

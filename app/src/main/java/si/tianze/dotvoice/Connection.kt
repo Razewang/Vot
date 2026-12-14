@@ -19,10 +19,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal enum class ConnectionMode(val title: String, val defaultEndpoint: String, val credentialLabel: String) {
-    ACCESS("LiveKit 口令", "", "连接口令"),
-    JWT("LiveKit JWT", "", "短期 LiveKit JWT"),
-    WEBSOCKET("WebSocket", "", "Dotdot 访问令牌"),
+internal enum class ConnectionMode(private val titleId: Int, val defaultEndpoint: String, private val credentialLabelId: Int) {
+    ACCESS(R.string.livekit_passcode, "", R.string.passcode),
+    JWT(R.string.livekit_jwt, "", R.string.short_jwt),
+    WEBSOCKET(R.string.websocket, "", R.string.dotdot_token);
+
+    val title get() = appText(titleId)
+    val credentialLabel get() = appText(credentialLabelId)
 }
 
 internal enum class ConnectionField { ADDRESS, CREDENTIAL }
@@ -42,18 +45,18 @@ internal class CallConfig(
     fun validationIssue(): ConnectionIssue? {
         val scheme = if (mode == ConnectionMode.ACCESS) "https" else "wss"
         if (secureUrl(endpoint, scheme) == null) {
-            return ConnectionIssue(ConnectionField.ADDRESS, "请输入以 $scheme:// 开头的服务地址。")
+            return ConnectionIssue(ConnectionField.ADDRESS, appText(R.string.address_required, scheme))
         }
         val message = when {
-            secret.isBlank() -> "请输入${mode.credentialLabel}。"
+            secret.isBlank() -> appText(R.string.credential_required, mode.credentialLabel)
             secret.length > 8192 || secret.any { it.isWhitespace() || it.code !in 33..126 } ->
-                "${mode.credentialLabel}包含无效字符。"
+                appText(R.string.credential_invalid, mode.credentialLabel)
             mode == ConnectionMode.ACCESS && ':' in secret ->
-                "连接口令包含无效字符。"
+                appText(R.string.passcode_invalid)
             mode == ConnectionMode.JWT && !JWT_FORMAT.matches(secret) ->
-                "请输入完整的 LiveKit JWT。"
+                appText(R.string.jwt_required)
             mode == ConnectionMode.JWT && expiredJwt(secret) ->
-                "LiveKit JWT 已过期。请从服务器签发新的 JWT。"
+                appText(R.string.jwt_expired)
             else -> return null
         }
         return ConnectionIssue(ConnectionField.CREDENTIAL, message)
@@ -78,16 +81,18 @@ private fun expiredJwt(token: String): Boolean {
 
 internal class CallFailure(message: String) : Exception(message)
 
-internal enum class CallPhase(val title: String) {
-    IDLE("随时开聊"),
-    AUTHORIZING("正在连接 Dot"),
-    JOINING("正在连接 Dot"),
-    WAITING_FOR_BRIDGE("正在连接 Dot"),
-    CONNECTING("正在连接 Dot"),
-    LISTENING("可以说话了"),
-    SPEAKING("Dot 正在回复"),
-    STOPPING("正在挂断"),
-    ERROR("连接中断");
+internal enum class CallPhase(private val titleId: Int) {
+    IDLE(R.string.ready_chat),
+    AUTHORIZING(R.string.connecting_dot),
+    JOINING(R.string.connecting_dot),
+    WAITING_FOR_BRIDGE(R.string.connecting_dot),
+    CONNECTING(R.string.connecting_dot),
+    LISTENING(R.string.listening),
+    SPEAKING(R.string.speaking),
+    STOPPING(R.string.stopping),
+    ERROR(R.string.disconnected);
+
+    val title get() = appText(titleId)
 
     val inConversation get() = this == LISTENING || this == SPEAKING
     val isConnecting get() = when (this) {
@@ -107,7 +112,7 @@ internal data class CallUiState(
 ) {
     val active get() = phase != CallPhase.IDLE && phase != CallPhase.ERROR
     val inConversation get() = phase.inConversation
-    val statusTitle get() = if (muted && phase == CallPhase.LISTENING) "麦克风已静音" else phase.title
+    val statusTitle get() = if (muted && phase == CallPhase.LISTENING) appText(R.string.assistant_muted) else phase.title
 }
 
 internal interface CallTransport {
@@ -122,13 +127,13 @@ internal fun JsonObject.string(key: String): String? =
     get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
 
 internal fun bridgeError(code: String?): CallFailure = CallFailure(when (code) {
-    "auth_required" -> "服务器上的 ChatGPT 会话需要重新登录。"
-    "microphone_unavailable", "microphone_unsubscribed", "microphone_ended" -> "语音桥未收到麦克风音频。请重新通话。"
-    "bridge_timeout" -> "Dot 启动超时。请稍后重试。"
-    "dotdot_busy", "busy", "session_busy" -> "Dot 正在处理另一通通话。请稍后重试。"
-    "dotdot_incompatible_protocol", "invalid_audio_format", "protocol_mismatch" -> "服务器使用的语音协议不兼容。"
-    "dotdot_connection_failed", "bridge_error" -> "语音桥无法连接 Dot 服务。"
-    else -> "Dot 服务结束了通话。请重试。"
+    "auth_required" -> appText(R.string.auth_required)
+    "microphone_unavailable", "microphone_unsubscribed", "microphone_ended" -> appText(R.string.bridge_no_mic)
+    "bridge_timeout" -> appText(R.string.dot_timeout)
+    "dotdot_busy", "busy", "session_busy" -> appText(R.string.dot_busy)
+    "dotdot_incompatible_protocol", "invalid_audio_format", "protocol_mismatch" -> appText(R.string.protocol_error)
+    "dotdot_connection_failed", "bridge_error" -> appText(R.string.bridge_connection_failed)
+    else -> appText(R.string.dot_ended)
 })
 
 internal val secureHttp = OkHttpClient.Builder()
@@ -145,7 +150,7 @@ internal suspend fun liveKitCredentials(
     client: OkHttpClient = secureHttp,
 ): LiveKitCredentials {
     if (config.mode == ConnectionMode.JWT) return LiveKitCredentials(config.endpoint, config.secret)
-    val url = secureUrl(config.endpoint, "https") ?: throw CallFailure("授权服务地址无效。")
+    val url = secureUrl(config.endpoint, "https") ?: throw CallFailure(appText(R.string.auth_url_invalid))
     val request = Request.Builder().url(url).post(ByteArray(0).toRequestBody())
         .header("Authorization", Credentials.basic("dot", config.secret))
         .header("Cache-Control", "no-store")
@@ -155,33 +160,33 @@ internal suspend fun liveKitCredentials(
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                continuation.resumeWithException(CallFailure("无法访问授权服务。请检查地址和网络。"))
+                continuation.resumeWithException(CallFailure(appText(R.string.auth_unreachable)))
             }
 
             override fun onResponse(call: Call, response: Response) {
                 val result = runCatching {
                     response.use {
                         when (it.code) {
-                            401, 403 -> throw CallFailure("连接口令无效或无权进入语音房。")
-                            404 -> throw CallFailure("这个地址没有提供授权接口。请检查设置，或使用 LiveKit JWT。")
+                            401, 403 -> throw CallFailure(appText(R.string.auth_denied))
+                            404 -> throw CallFailure(appText(R.string.auth_missing))
                         }
-                        if (!it.isSuccessful) throw CallFailure("授权失败（HTTP ${it.code}）。")
+                        if (!it.isSuccessful) throw CallFailure(appText(R.string.auth_http, it.code))
                         val body = it.body
                         val source = body.source()
-                        if (source.request(16385)) throw CallFailure("授权服务返回的内容过大。")
+                        if (source.request(16385)) throw CallFailure(appText(R.string.auth_too_large))
                         val data = parseObject(source.readUtf8())
                         val liveUrl = data?.string("url")
                         val token = data?.string("token")
                         if (liveUrl == null || secureUrl(liveUrl, "wss") == null ||
                             token == null || !JWT_FORMAT.matches(token)
                         ) {
-                            throw CallFailure("授权服务返回的房间凭据无效。")
+                            throw CallFailure(appText(R.string.room_invalid))
                         }
                         LiveKitCredentials(liveUrl, token)
                     }
                 }.recoverCatching {
                     if (it is CallFailure) throw it
-                    throw CallFailure("读取授权响应失败。请重试。")
+                    throw CallFailure(appText(R.string.auth_read_failed))
                 }
                 continuation.resumeWith(result)
             }

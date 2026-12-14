@@ -38,9 +38,11 @@ internal class CallSettings(application: Application) : AndroidViewModel(applica
     var remember by mutableStateOf(mode != ConnectionMode.JWT && secret.isNotEmpty())
         private set
     var showSettings by mutableStateOf(false)
-    var error by mutableStateOf<String?>(null)
-    var fieldIssue by mutableStateOf<ConnectionIssue?>(null)
-        private set
+    var error by mutableStateOf<Int?>(null)
+    private var invalidField by mutableStateOf<ConnectionField?>(null)
+    val fieldIssue get() = invalidField?.let { field ->
+        draft().validationIssue()?.takeIf { it.field == field }
+    }
     var validationAttempt by mutableIntStateOf(0)
         private set
     var darkMode by mutableStateOf(isDarkMode(application))
@@ -86,7 +88,7 @@ internal class CallSettings(application: Application) : AndroidViewModel(applica
         playback = next
         prefs.edit { putString("playback", next.name) }
     }
-    var microphoneError by mutableStateOf<String?>(null)
+    var microphoneError by mutableStateOf<Int?>(null)
     var pendingCall: CallConfig? = null
 
     fun setDark(enabled: Boolean) {
@@ -136,7 +138,7 @@ internal class CallSettings(application: Application) : AndroidViewModel(applica
         secret = readSecret(mode)
         remember = mode != ConnectionMode.JWT && secret.isNotEmpty()
         error = null
-        fieldIssue = null
+        invalidField = null
     }
 
     fun setRememberSecret(value: Boolean) {
@@ -152,15 +154,15 @@ internal class CallSettings(application: Application) : AndroidViewModel(applica
             ConnectionField.ADDRESS -> endpoint = value
             ConnectionField.CREDENTIAL -> secret = value
         }
-        if (fieldIssue?.field == field) fieldIssue = null
+        if (invalidField == field) invalidField = null
         error = null
     }
 
     fun config(): CallConfig? {
         val config = draft()
-        fieldIssue = config.validationIssue()
+        invalidField = config.validationIssue()?.field
         error = null
-        if (fieldIssue != null) {
+        if (invalidField != null) {
             showSettings = true
             validationAttempt++
             return null
@@ -179,7 +181,7 @@ internal class CallSettings(application: Application) : AndroidViewModel(applica
             } catch (_: Exception) {
                 editor.remove(name)
                 remember = false
-                error = "无法在此设备保存凭据，本次通话仍可使用。"
+                error = R.string.save_failed
             }
         } else {
             editor.remove(name)

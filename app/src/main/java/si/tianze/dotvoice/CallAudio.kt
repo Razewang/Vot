@@ -25,14 +25,18 @@ import java.nio.ByteOrder
 import kotlin.math.log10
 import kotlin.math.sqrt
 
-internal enum class MicrophonePreference(val title: String) {
-    PHONE("仅手机麦克风"),
-    BLUETOOTH("蓝牙耳机麦克风优先"),
+internal enum class MicrophonePreference(private val titleId: Int) {
+    PHONE(R.string.phone_only),
+    BLUETOOTH(R.string.prefer_bluetooth);
+
+    val title get() = appText(titleId)
 }
 
-internal enum class PlaybackMode(val title: String, val mode: Int, val usage: Int, val stream: Int) {
-    CALL("通话音", AudioManager.MODE_IN_COMMUNICATION, AudioAttributes.USAGE_VOICE_COMMUNICATION, AudioManager.STREAM_VOICE_CALL),
-    MEDIA("媒体音", AudioManager.MODE_NORMAL, AudioAttributes.USAGE_MEDIA, AudioManager.STREAM_MUSIC);
+internal enum class PlaybackMode(private val titleId: Int, val mode: Int, val usage: Int, val stream: Int) {
+    CALL(R.string.call_volume, AudioManager.MODE_IN_COMMUNICATION, AudioAttributes.USAGE_VOICE_COMMUNICATION, AudioManager.STREAM_VOICE_CALL),
+    MEDIA(R.string.media_volume, AudioManager.MODE_NORMAL, AudioAttributes.USAGE_MEDIA, AudioManager.STREAM_MUSIC);
+
+    val title get() = appText(titleId)
 
     companion object {
         fun restore(value: String?) = entries.firstOrNull { it.name == value } ?: CALL
@@ -109,11 +113,11 @@ internal class CallAudioRouting(
                 }
                 val label = recording?.audioDevice?.let { device ->
                     when (device.type) {
-                        AudioDeviceInfo.TYPE_BUILTIN_MIC -> "手机麦克风"
+                        AudioDeviceInfo.TYPE_BUILTIN_MIC -> appText(R.string.phone_mic)
                         AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET ->
-                            device.productName.toString().ifBlank { "蓝牙耳机麦克风" }
-                        AudioDeviceInfo.TYPE_WIRED_HEADSET -> "有线耳机麦克风"
-                        else -> device.productName.toString().ifBlank { "外接麦克风" }
+                            device.productName.toString().ifBlank { appText(R.string.bluetooth_mic) }
+                        AudioDeviceInfo.TYPE_WIRED_HEADSET -> appText(R.string.wired_mic)
+                        else -> device.productName.toString().ifBlank { appText(R.string.external_mic) }
                     }
                 }
                 reportInput(label)

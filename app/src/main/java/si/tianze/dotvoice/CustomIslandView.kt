@@ -141,7 +141,7 @@ internal class CustomIslandView(context: Context) : View(context) {
     fun render(state: CallUiState) {
         val notice = state.notice()
         val next = notice.chip ?: return
-        contentDescription = "Dot Voice，${notice.text}，点按切换通话卡片"
+        contentDescription = appText(R.string.toggle_card, notice.text)
         if (chip == next) return
         chip = next
         icon = ContextCompat.getDrawable(context, next.icon)?.mutate()?.apply {
@@ -200,7 +200,12 @@ internal class CustomIslandView(context: Context) : View(context) {
         }
         box.textCenter?.let {
             ink.color = Color.WHITE
-            canvas.drawText(chip?.label.orEmpty(), it.toFloat(), middle - (ink.ascent() + ink.descent()) / 2, ink)
+            val label = chip?.label.orEmpty()
+            ink.textScaleX = 1f
+            val available = 46f * resources.displayMetrics.density
+            val width = ink.measureText(label)
+            if (width > available) ink.textScaleX = available / width
+            canvas.drawText(label, it.toFloat(), middle - (ink.ascent() + ink.descent()) / 2, ink)
         }
     }
 }

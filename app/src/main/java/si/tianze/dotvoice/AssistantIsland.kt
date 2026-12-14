@@ -22,8 +22,17 @@ internal fun CallUiState.officialOverlay(islandEnabled: Boolean) = when {
     else -> OfficialOverlay.ORB
 }
 
-internal enum class IslandStyle(val title: String) { CUSTOM("自绘"), SYSTEM("系统") }
-internal enum class IslandSize(val title: String) { AUTO("自动"), LARGE("大岛"), SMALL("小岛") }
+internal enum class IslandStyle(private val titleId: Int) {
+    CUSTOM(R.string.island_custom), SYSTEM(R.string.island_system);
+
+    val title get() = appText(titleId)
+}
+
+internal enum class IslandSize(private val titleId: Int) {
+    AUTO(R.string.size_auto), LARGE(R.string.size_large), SMALL(R.string.size_small);
+
+    val title get() = appText(titleId)
+}
 
 internal fun IslandSize.showLabel(chip: IslandChip, settled: Boolean) = when (this) {
     IslandSize.LARGE -> true
@@ -83,12 +92,14 @@ internal suspend fun isCallPromoted(context: Context): Boolean {
 }
 
 // Some devices show just the small icon when another live activity shares the status bar.
-internal enum class IslandChip(val label: String, val icon: Int) {
-    CONNECTING("连接中", R.drawable.ic_island_connecting),
-    LISTENING("聆听中", R.drawable.ic_island_dot),
-    MUTED("已静音", R.drawable.ic_island_muted),
-    SPEAKING("回复中", R.drawable.ic_island_dot_reply),
-    STOPPING("挂断中", R.drawable.ic_island_hang_up),
+internal enum class IslandChip(private val labelId: Int, val icon: Int) {
+    CONNECTING(R.string.chip_connecting, R.drawable.ic_island_connecting),
+    LISTENING(R.string.chip_listening, R.drawable.ic_island_dot),
+    MUTED(R.string.chip_muted, R.drawable.ic_island_muted),
+    SPEAKING(R.string.chip_speaking, R.drawable.ic_island_dot_reply),
+    STOPPING(R.string.chip_stopping, R.drawable.ic_island_hang_up);
+
+    val label get() = appText(labelId)
 }
 
 internal enum class IslandLaunch { VERIFYING, CONNECTING, READY, SHOW_ORB, DISMISS }
@@ -116,8 +127,8 @@ internal data class CallNotice(
     val custom: Boolean = false,
 ) {
     val islandHint: String
-        get() = if (chip == IslandChip.SPEAKING && muteAction == false) "麦克风已静音 · 点按展开语音球"
-            else "点按展开语音球"
+        get() = if (chip == IslandChip.SPEAKING && muteAction == false) appText(R.string.expand_muted)
+            else appText(R.string.expand_orb)
 }
 
 internal fun CallUiState.notice(): CallNotice {
@@ -129,6 +140,6 @@ internal fun CallUiState.notice(): CallNotice {
         CallPhase.STOPPING -> IslandChip.STOPPING
         CallPhase.IDLE, CallPhase.ERROR -> null
     }
-    val text = if (phase == CallPhase.SPEAKING && muted) "$statusTitle · 麦克风已静音" else statusTitle
+    val text = if (phase == CallPhase.SPEAKING && muted) appText(R.string.status_muted, statusTitle) else statusTitle
     return CallNotice(text, chip, if (inConversation) !muted else null, custom = island == IslandStatus.CUSTOM)
 }

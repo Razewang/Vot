@@ -20,18 +20,18 @@ import kotlin.math.roundToInt
 /** An opaque replacement for the three controls at the foot of the Dot call screen. */
 internal class OfficialOrbControls(context: Context, private val collapse: () -> Unit) : LinearLayout(context) {
     private val status = label(14f)
-    private val audio = Action("音频", R.drawable.ic_orb_audio) {
+    private val audio = Action(appText(R.string.audio), R.drawable.ic_orb_audio) {
         if (OfficialCall.changeOutput()) {
             postDelayed({ refreshAudio() }, 500)
         } else {
             collapse()
-            Toast.makeText(context, "请在 ChatGPT 通话界面切换音频。", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, appText(R.string.switch_chatgpt), Toast.LENGTH_SHORT).show()
         }
     }
-    private val end = Action("挂断", R.drawable.ic_island_hang_up, 0xFFE13955.toInt()) {
+    private val end = Action(appText(R.string.assistant_hang_up), R.drawable.ic_island_hang_up, 0xFFE13955.toInt()) {
         OfficialCall.hangUp(context)
     }
-    private val mute = Action("静音", R.drawable.ic_island_mic) { OfficialCall.toggleMute(context) }
+    private val mute = Action(appText(R.string.assistant_mute), R.drawable.ic_island_mic) { OfficialCall.toggleMute(context) }
 
     init {
         orientation = VERTICAL
@@ -47,7 +47,7 @@ internal class OfficialOrbControls(context: Context, private val collapse: () ->
         header.addView(ImageButton(context).apply {
             setImageResource(R.drawable.ic_orb_collapse)
             setBackgroundColor(Color.TRANSPARENT)
-            contentDescription = "收起光带球，保留通话"
+            contentDescription = appText(R.string.collapse_orb)
             setOnClickListener { collapse() }
         }, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END or Gravity.CENTER_VERTICAL).apply {
             marginEnd = dp(8)
@@ -64,13 +64,13 @@ internal class OfficialOrbControls(context: Context, private val collapse: () ->
 
     fun render(state: CallUiState) {
         status.text = when {
-            state.phase.isConnecting -> "正在连接 Dot…"
-            state.muted -> "麦克风已静音"
-            else -> "Dot 通话中"
+            state.phase.isConnecting -> appText(R.string.connecting_ellipsis)
+            state.muted -> appText(R.string.assistant_muted)
+            else -> appText(R.string.on_call)
         }
         status.setTextColor(if (state.muted) 0xFFFFB5C3.toInt() else 0xFF99EFD9.toInt())
-        end.caption.text = if (state.phase.isConnecting) "取消" else "挂断"
-        mute.caption.text = if (state.muted) "取消静音" else "静音"
+        end.caption.text = if (state.phase.isConnecting) appText(R.string.cancel) else appText(R.string.assistant_hang_up)
+        mute.caption.text = if (state.muted) appText(R.string.unmute) else appText(R.string.assistant_mute)
         mute.icon.setImageResource(if (state.muted) R.drawable.ic_island_muted else R.drawable.ic_island_mic)
         mute.highlight(state.muted)
         for (action in listOf(mute, audio)) {
@@ -94,7 +94,7 @@ internal class OfficialOrbControls(context: Context, private val collapse: () ->
         val type = runCatching { context.getSystemService(AudioManager::class.java).communicationDevice?.type }.getOrNull()
         val speaker = type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         audio.highlight(speaker)
-        audio.caption.text = if (speaker) "扬声器" else "音频"
+        audio.caption.text = if (speaker) appText(R.string.speaker) else appText(R.string.audio)
     }
 
     private inner class Action(title: String, drawable: Int, val tint: Int = 0xFF37394F.toInt(), handler: () -> Unit) :

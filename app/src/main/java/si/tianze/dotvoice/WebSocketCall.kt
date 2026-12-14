@@ -28,7 +28,7 @@ internal class WebSocketCall(
 
     override suspend fun run(update: (CallPhase) -> Unit) = coroutineScope {
         update(CallPhase.JOINING)
-        val url = secureUrl(config.endpoint, "wss") ?: throw CallFailure("WebSocket 地址无效。")
+        val url = secureUrl(config.endpoint, "wss") ?: throw CallFailure(appText(R.string.ws_invalid))
         val request = Request.Builder().url(url).header("Authorization", "Bearer ${config.secret}").build()
         val opened = CompletableDeferred<Unit>()
         val failed = CompletableDeferred<CallFailure>()
@@ -44,7 +44,7 @@ internal class WebSocketCall(
                 if (text.length > 8192) return
                 val packet = parseObject(text) ?: return
                 if (packet.string("type") in setOf("welcome", "state", "error") && controls.trySend(packet).isFailure) {
-                    failed.complete(CallFailure("语音服务器发送了过多的状态消息。"))
+                    failed.complete(CallFailure(appText(R.string.too_many_updates)))
                 }
             }
 
@@ -57,14 +57,14 @@ internal class WebSocketCall(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(code, null)
-                failed.complete(CallFailure("WebSocket 连接已断开。请重新通话。"))
+                failed.complete(CallFailure(appText(R.string.ws_closed)))
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 val detail = when (response?.code) {
-                    401, 403 -> "WebSocket 凭据无效或没有访问权限。"
-                    404 -> "这个地址没有提供 Dotdot WebSocket 服务。"
-                    else -> "无法连接 Dotdot WebSocket。请检查地址和网络。"
+                    401, 403 -> appText(R.string.ws_denied)
+                    404 -> appText(R.string.ws_missing)
+                    else -> appText(R.string.ws_failed)
                 }
                 failed.complete(CallFailure(detail))
             }
@@ -81,7 +81,7 @@ internal class WebSocketCall(
                     failed.onAwait { throw it }
                     opened.onAwait { }
                 }
-            } ?: throw CallFailure("连接 WebSocket 超时。")
+            } ?: throw CallFailure(appText(R.string.ws_timeout))
             send(connection, DotWire.hello())
             val welcome = withTimeoutOrNull(5_000) {
                 var packet = nextControl()
@@ -90,7 +90,7 @@ internal class WebSocketCall(
                     packet = nextControl()
                 }
                 packet
-            } ?: throw CallFailure("WebSocket 服务未返回握手响应。")
+            } ?: throw CallFailure(appText(R.string.ws_handshake))
             DotWire.validateWelcome(welcome)
 
             update(CallPhase.CONNECTING)
@@ -114,7 +114,7 @@ internal class WebSocketCall(
                 PcmAudio(routing, levels).run(playback, onReady = { captureReady.complete(Unit) }) { pcm ->
                     if (!muted && connection.queueSize() < DotWire.FRAME_BYTES * 10) {
                         if (!connection.send(DotWire.microphone(sequence++, pcm).toByteString())) {
-                            throw CallFailure("无法发送麦克风音频。")
+                            throw CallFailure(appText(R.string.mic_send))
                         }
                     }
                 }
@@ -125,7 +125,7 @@ internal class WebSocketCall(
                         failed.onAwait { throw it }
                         captureReady.onAwait { }
                     }
-                } ?: throw CallFailure("麦克风未返回音频。请检查输入设备后重试。")
+                } ?: throw CallFailure(appText(R.string.mic_empty))
                 update(initial)
                 while (true) {
                     val phase = phaseOf(nextControl()) ?: continue
@@ -161,6 +161,6 @@ internal class WebSocketCall(
     }
 
     private fun send(target: WebSocket, message: String) {
-        if (!target.send(message)) throw CallFailure("WebSocket 连接已断开。请重新通话。")
+        if (!target.send(message)) throw CallFailure(appText(R.string.ws_closed))
     }
 }

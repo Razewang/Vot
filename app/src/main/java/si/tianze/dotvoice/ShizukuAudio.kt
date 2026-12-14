@@ -32,7 +32,7 @@ internal object ShizukuAudio {
     private val samples = MutableStateFlow(VoiceLevels())
     val levels = samples.asStateFlow()
     val enabled = MutableStateFlow(false)
-    val status = MutableStateFlow("未开启")
+    val status = MutableStateFlow(appText(R.string.disabled))
     private var initialized = false
     private var permissionPending = false
 
@@ -51,7 +51,7 @@ internal object ShizukuAudio {
             if (request == REQUEST && permissionPending) {
                 permissionPending = false
                 if (result == PackageManager.PERMISSION_GRANTED) setEnabled(app, true)
-                else status.value = "未授权，继续使用默认动画"
+                else status.value = appText(R.string.shizuku_denied)
             }
         }
         refresh()
@@ -67,10 +67,10 @@ internal object ShizukuAudio {
     fun refresh() {
         ready.value = granted()
         status.value = when {
-            !enabled.value -> "未开启"
-            !Shizuku.pingBinder() -> "服务未启动，使用默认动画"
-            !ready.value -> "未授权，使用默认动画"
-            else -> "已授权 · 通话时读取"
+            !enabled.value -> appText(R.string.disabled)
+            !Shizuku.pingBinder() -> appText(R.string.shizuku_stopped)
+            !ready.value -> appText(R.string.shizuku_unauthorized)
+            else -> appText(R.string.shizuku_ready)
         }
     }
 
@@ -78,13 +78,13 @@ internal object ShizukuAudio {
         init(context)
         if (on && !granted()) {
             if (!Shizuku.pingBinder()) {
-                status.value = "请先启动 Shizuku"
+                status.value = appText(R.string.start_shizuku)
                 return
             }
             permissionPending = true
             runCatching { Shizuku.requestPermission(REQUEST) }.onFailure {
                 permissionPending = false
-                status.value = "请求失败，请检查 Shizuku"
+                status.value = appText(R.string.shizuku_failed)
             }
             return
         }
@@ -136,7 +136,7 @@ internal object ShizukuAudio {
                 if (db[1].isFinite()) outputs++
                 if (reply > 0.15f) voiced++
                 if (reads % 12 == 0) {
-                    status.value = if (inputs + outputs == 0) "暂无可用电平" else "已连接 · 读取通话电平中"
+                    status.value = if (inputs + outputs == 0) appText(R.string.no_levels) else appText(R.string.reading_levels)
                     if (BuildConfig.DEBUG) Log.i("DotLevels",
                         "polls=$reads mic=$inputs micActive=$micActive muted=$muted output=$outputs outputActive=$voiced latency=${now - before}ms")
                 }
@@ -145,7 +145,7 @@ internal object ShizukuAudio {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            status.value = "服务不可用，使用默认动画"
+            status.value = appText(R.string.shizuku_unavailable)
             if (BuildConfig.DEBUG) Log.w("DotLevels", "reader unavailable: ${e.javaClass.simpleName}")
         } finally {
             samples.value = VoiceLevels()

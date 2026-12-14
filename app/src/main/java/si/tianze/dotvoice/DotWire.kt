@@ -26,7 +26,7 @@ internal object DotWire {
         if (welcome.string("type") != "welcome" || welcome.get("protocol_version")?.toString() != "1" ||
             welcome.get("audio_format") != audioFormat
         ) {
-            throw CallFailure("WebSocket 服务返回的语音格式不兼容。")
+            throw CallFailure(appText(R.string.ws_format))
         }
         if (welcome.string("session_state") != "idle") throw bridgeError("dotdot_busy")
     }

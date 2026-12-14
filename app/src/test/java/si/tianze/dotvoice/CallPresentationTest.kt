@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class CallPresentationTest {
+class CallPresentationTest : LocalizedTest() {
     @Test
     fun firstInvalidFieldMatchesTheSelectedConnectionMode() {
         for (mode in ConnectionMode.entries) {

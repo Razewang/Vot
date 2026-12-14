@@ -35,7 +35,7 @@ internal class PcmAudio(private val routing: CallAudioRouting, private val level
             val frame = DotWire.FRAME_BYTES
             val recordSize = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, PCM)
             val playSize = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, PCM)
-            if (recordSize <= 0 || playSize <= 0) throw CallFailure("此设备不支持 WebSocket 通话的音频格式。")
+            if (recordSize <= 0 || playSize <= 0) throw CallFailure(appText(R.string.unsupported_audio))
             val input = AudioRecord(
                 MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate, AudioFormat.CHANNEL_IN_MONO, PCM,
                 maxOf(recordSize, frame * 4),
@@ -49,11 +49,11 @@ internal class PcmAudio(private val routing: CallAudioRouting, private val level
                 .setBufferSizeInBytes(maxOf(playSize, frame * 4))
                 .setTransferMode(AudioTrack.MODE_STREAM).build().also { player = it }
             if (input.state != AudioRecord.STATE_INITIALIZED || output.state != AudioTrack.STATE_INITIALIZED) {
-                throw CallFailure("无法初始化手机的通话音频。")
+                throw CallFailure(appText(R.string.audio_init))
             }
             input.startRecording()
             if (input.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                throw CallFailure("麦克风未能开始录音。")
+                throw CallFailure(appText(R.string.mic_start))
             }
             routing.observeInput(sessionId = input.audioSessionId)
             output.play()
@@ -67,7 +67,7 @@ internal class PcmAudio(private val routing: CallAudioRouting, private val level
                             val size = input.read(pcm, offset, pcm.size - offset, AudioRecord.READ_BLOCKING)
                             if (size <= 0) {
                                 ensureActive() // stop() also unblocks a cancelled read.
-                                throw CallFailure("麦克风录音中断。")
+                                throw CallFailure(appText(R.string.mic_interrupted))
                             }
                             offset += size
                         }
@@ -89,7 +89,7 @@ internal class PcmAudio(private val routing: CallAudioRouting, private val level
                             val size = output.write(pcm, offset, pcm.size - offset, AudioTrack.WRITE_BLOCKING)
                             if (size <= 0) {
                                 ensureActive()
-                                throw CallFailure("语音播放中断。")
+                                throw CallFailure(appText(R.string.playback_interrupted))
                             }
                             offset += size
                         }
@@ -97,7 +97,7 @@ internal class PcmAudio(private val routing: CallAudioRouting, private val level
                 }
                 try {
                     lostFocus.await()
-                    throw CallFailure("系统音频被打断。请重新通话。")
+                    throw CallFailure(appText(R.string.audio_interrupted))
                 } finally {
                     capture.cancel()
                     render.cancel()

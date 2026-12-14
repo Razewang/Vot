@@ -80,14 +80,14 @@ internal class CallService : Service() {
                     muteChange = scope.launch {
                         try {
                             if (withTimeoutOrNull(4_000) { activeTransport.setMuted(muted); true } != true) {
-                                throw CallFailure("无法更新麦克风状态。通话已结束。")
+                                throw CallFailure(appText(R.string.mic_update_failed))
                             }
                             currentState.value = currentState.value.copy(muted = muted)
                             refreshNotification()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            endMessage = (e as? CallFailure)?.message ?: "无法更新麦克风状态。通话已结束。"
+                            endMessage = (e as? CallFailure)?.message ?: appText(R.string.mic_update_failed)
                             call?.cancel()
                         }
                     }
@@ -116,7 +116,7 @@ internal class CallService : Service() {
             )
             lastNotice = notice
         } catch (_: RuntimeException) {
-            currentState.value = CallUiState(CallPhase.ERROR, message = "无法启动通话。请在应用内允许使用麦克风后重试。")
+            currentState.value = CallUiState(CallPhase.ERROR, message = appText(R.string.start_mic_failed))
             stopSelf(startId)
             return
         }
@@ -148,8 +148,8 @@ internal class CallService : Service() {
             } catch (e: Exception) {
                 failure = when (e) {
                     is CallFailure -> e.message
-                    is SecurityException -> "麦克风权限不可用。请在系统设置中检查权限。"
-                    else -> "语音连接失败。请检查地址、连接凭据和网络后重试。"
+                    is SecurityException -> appText(R.string.mic_unavailable)
+                    else -> appText(R.string.connection_failed)
                 }
             } finally {
                 confirmation?.cancel()
@@ -167,7 +167,7 @@ internal class CallService : Service() {
                     ServiceCompat.stopForeground(this@CallService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     currentState.value = if (message == null) {
-                        CallUiState(message = "通话已结束。")
+                        CallUiState(message = appText(R.string.call_ended))
                     } else {
                         CallUiState(CallPhase.ERROR, message = message)
                     }
@@ -180,7 +180,7 @@ internal class CallService : Service() {
         destroyed = true
         scope.cancel()
         if (call != null && currentState.value.active && nextCall == null) {
-            currentState.value = CallUiState(CallPhase.ERROR, message = "系统已结束通话。")
+            currentState.value = CallUiState(CallPhase.ERROR, message = appText(R.string.system_ended))
         }
         super.onDestroy()
     }
@@ -208,7 +208,7 @@ internal class CallService : Service() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "语音通话", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, appText(R.string.voice_calls), NotificationManager.IMPORTANCE_LOW),
             )
         }
     }
@@ -227,7 +227,7 @@ internal class CallService : Service() {
         }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(notice.chip?.icon ?: R.drawable.ic_call)
-            .setContentTitle(getString(R.string.app_name))
+            .setContentTitle(appText(R.string.app_name))
             .setContentText(notice.text)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setContentIntent(PendingIntent.getActivity(this, 0, target, flags))
@@ -252,13 +252,13 @@ internal class CallService : Service() {
                 .setDeleteIntent(action(ACTION_DISMISS_ISLAND))
         }
         notice.muteAction?.let { muted ->
-            val label = getString(if (muted) R.string.assistant_mute else R.string.assistant_unmute)
+            val label = appText(if (muted) R.string.assistant_mute else R.string.assistant_unmute)
             val icon = if (muted) R.drawable.ic_island_muted else R.drawable.ic_island_mic
             builder.addAction(NotificationCompat.Action.Builder(icon, label, action(ACTION_MUTE, muted))
                 .setAuthenticationRequired(!muted).build())
         }
         if (notice.chip == null || notice.custom) {
-            builder.addAction(R.drawable.ic_island_hang_up, getString(R.string.assistant_hang_up), hangUp)
+            builder.addAction(R.drawable.ic_island_hang_up, appText(R.string.assistant_hang_up), hangUp)
         }
         return builder.build()
     }
@@ -291,7 +291,7 @@ internal class CallService : Service() {
                 )
             } catch (_: RuntimeException) {
                 nextCall = null
-                currentState.value = CallUiState(CallPhase.ERROR, message = "无法启动通话。请在应用内重试。")
+                currentState.value = CallUiState(CallPhase.ERROR, message = appText(R.string.start_failed))
             }
         }
 
