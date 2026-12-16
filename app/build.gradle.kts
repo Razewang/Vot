@@ -14,7 +14,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 12
-        versionName = "0.4.7"
+        versionName = "0.4.7-en-test.1"
     }
 
     val releaseKeystore = providers.environmentVariable("DOTVOICE_KEYSTORE").orNull

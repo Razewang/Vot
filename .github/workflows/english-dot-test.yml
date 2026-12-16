@@ -1,0 +1,66 @@
+name: Signed English Dot test APK
+on:
+  push:
+    branches: [test/english-dot-dial]
+permissions:
+  contents: read
+jobs:
+  beta:
+    if: github.repository == 'Razewang/Vot' && github.event.before == 'c2f44ceb56a1a22fed9305ea9f7b797fbc04392d'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+        with:
+          cache-read-only: true
+      - name: Verify inputs and run checks
+        run: |
+          set -euo pipefail
+          test -r "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          grep -Eq '^[[:space:]]*applicationId = "si\.tianze\.dotvoice"$' app/build.gradle.kts
+          grep -Eq '^[[:space:]]*versionCode = 12$' app/build.gradle.kts
+          bash gradlew :app:testDebugUnitTest :app:lintDebug --no-daemon
+      - name: Package with the original key and verify identity
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DOTVOICE_KEYSTORE_BASE64 }}
+          DOTVOICE_STORE_PASSWORD: ${{ secrets.DOTVOICE_STORE_PASSWORD }}
+          DOTVOICE_KEY_ALIAS: ${{ secrets.DOTVOICE_KEY_ALIAS }}
+          DOTVOICE_KEY_PASSWORD: ${{ secrets.DOTVOICE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing signing keystore}" "${DOTVOICE_STORE_PASSWORD:?Missing signing store password}" "${DOTVOICE_KEY_ALIAS:?Missing signing alias}" "${DOTVOICE_KEY_PASSWORD:?Missing signing key password}"
+          umask 077
+          export DOTVOICE_KEYSTORE="$(mktemp "$RUNNER_TEMP/vot-beta.XXXXXXXX")"
+          trap 'rm -f "$DOTVOICE_KEYSTORE"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 --decode > "$DOTVOICE_KEYSTORE"
+          unset KEYSTORE_BASE64
+          bash gradlew :app:assembleRelease --no-daemon
+          mkdir -p dist
+          apk=dist/DotVoice-v0.4.7-en-test.1.apk
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          report="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")"
+          fingerprint="$(printf '%s\n' "$report" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($NF)}')"
+          test "$fingerprint" = a4d708e150fb68e0d42c0bb29852c58d34ca8909423b1214ca5083052f6170b8
+          info="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk")"
+          grep -F "package: name='si.tianze.dotvoice' versionCode='12' versionName='0.4.7-en-test.1'" <<< "$info"
+          (cd dist && sha256sum DotVoice-v0.4.7-en-test.1.apk > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+      - name: Publish verified prerelease separately from stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.4.7-en-test.1 dist/DotVoice-v0.4.7-en-test.1.apk dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title 'Dot Voice 0.4.7 English dialing test 1' \
+            --notes 'Test build only. English automatic dialing is not confirmed on a physical device. This build uses the original release certificate and the same versionCode (12) as v0.4.7, so the v0.4.7 APK is the rollback build. The stable release is unchanged.'
