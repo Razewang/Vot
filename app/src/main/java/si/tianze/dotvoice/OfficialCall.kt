@@ -94,6 +94,7 @@ internal object OfficialCall {
                 val step = try {
                     service.advance(attempt, elapsed)
                 } catch (_: RuntimeException) {
+                    attempt.issue = DialIssue.INSPECTION
                     DialStep.TIMEOUT
                 }
                 if (step != DialStep.WAIT) Log.i(TAG, "Step $step after ${elapsed}ms")
@@ -105,7 +106,8 @@ internal object OfficialCall {
                         delay(if (DotCallListener.connected.value) 8_000 else 800)
                     }
                     DialStep.TIMEOUT -> {
-                        fail(app, appText(R.string.button_missing))
+                        Log.i(TAG, "Dial stopped: ${attempt.issue}; ${attempt.summary}")
+                        fail(app, appText(attempt.issue.messageId))
                         return@launch
                     }
                     DialStep.CANCEL -> Unit

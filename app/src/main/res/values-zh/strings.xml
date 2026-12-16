@@ -173,7 +173,7 @@
     <string name="background_failed">未能启动，请允许 Dot Voice 后台弹出界面。</string>
     <string name="dot_failed">无法打开 Dot，请检查是否已安装并更新官方 ChatGPT。</string>
     <string name="manual_call">请点右上角电话。开启「Dot Voice 自动拨号」后可自动拨打。</string>
-    <string name="button_missing">未找到 Dot 通话按钮，请在 ChatGPT 中检查登录和 Dot 页面。</string>
+    <string name="button_missing">已确认选中 Dot 标签页，但未匹配到支持的电话按钮标签，请手动点击电话按钮。</string>
     <string name="use_chatgpt">请在 ChatGPT 通话界面操作。</string>
     <string name="audio">音频</string>
     <string name="switch_chatgpt">请在 ChatGPT 通话界面切换音频。</string>
@@ -213,4 +213,13 @@
     <string name="follow_system">跟随系统</string>
     <string name="livekit_jwt">LiveKit JWT</string>
     <string name="websocket">WebSocket</string>
+    <string name="dial_window">未读取到 ChatGPT 的活动界面，请打开 Dot 并手动点击电话按钮。</string>
+    <string name="dial_tab">未识别到 Dot 标签页，请打开 Dot 并手动点击电话按钮。</string>
+    <string name="dial_tab_ambiguous">识别到多个 Dot 控件，Vot 未拨号。</string>
+    <string name="dial_selection">Vot 无法确认已选中 Dot 标签页，请在 Dot 中手动点击电话按钮。</string>
+    <string name="dial_call_ambiguous">识别到多个通话控件，Vot 未进行选择。</string>
+    <string name="dial_call_no_action">识别到了通话标签，但没有无障碍点击操作，请手动点击电话按钮。</string>
+    <string name="dial_rejected">ChatGPT 未接受电话按钮点击，请手动点击。</string>
+    <string name="dial_incomplete">Vot 无法完整核验页面控件，请在 Dot 中手动点击电话按钮。</string>
+    <string name="dial_inspection">Vot 无法检查 Dot 页面控件，请手动点击电话按钮。</string>
 </resources>

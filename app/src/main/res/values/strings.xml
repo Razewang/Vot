@@ -173,7 +173,7 @@
     <string name="background_failed">Could not start. Allow background pop-ups for Dot Voice.</string>
     <string name="dot_failed">Could not open Dot. Install or update the official ChatGPT app.</string>
     <string name="manual_call">Tap the phone icon at the top right. Enable Dot Voice auto-dial to do this automatically.</string>
-    <string name="button_missing">Could not find the call button. Check your sign-in and the Dot page in ChatGPT.</string>
+    <string name="button_missing">The Dot tab was selected, but no supported phone button label matched. Tap the phone button manually.</string>
     <string name="use_chatgpt">Use the call screen in ChatGPT.</string>
     <string name="audio">Audio</string>
     <string name="switch_chatgpt">Change audio output on the ChatGPT call screen.</string>
@@ -213,4 +213,13 @@
     <string name="follow_system">System default</string>
     <string name="livekit_jwt">LiveKit JWT</string>
     <string name="websocket">WebSocket</string>
+    <string name="dial_window">ChatGPT did not expose its active window. Open Dot and tap its phone button manually.</string>
+    <string name="dial_tab">The Dot tab was not recognized. Open Dot and tap its phone button manually.</string>
+    <string name="dial_tab_ambiguous">Several Dot controls matched. Vot did not dial.</string>
+    <string name="dial_selection">Vot could not confirm that the Dot tab was selected. Tap the phone button in Dot manually.</string>
+    <string name="dial_call_ambiguous">Several call controls matched. Vot did not choose one.</string>
+    <string name="dial_call_no_action">A call label matched, but no accessibility click action was available. Tap the phone button manually.</string>
+    <string name="dial_rejected">ChatGPT did not accept the phone button click. Tap it manually.</string>
+    <string name="dial_incomplete">Vot could not fully verify the controls. Tap the phone button in Dot manually.</string>
+    <string name="dial_inspection">Vot could not check the Dot controls. Tap the phone button manually.</string>
 </resources>
